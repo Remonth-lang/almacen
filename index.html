@@ -10,8 +10,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
-:root{--bg:#eef2f4;--ink:#14262b;--mute:#5d7077;--line:#cfd9dd;--main:#0f6b63;--marca:#003978;--ok:#14733a;--err:#b3261e;--e1:#0f6b63;--e2:#c47a00;--e3:#3a5bb5;--e4:#a23b72}
+:root{--bg:#eef2f4;--ink:#14262b;--mute:#5d7077;--line:#cfd9dd;--main:#0f6b63;--marca:#003978;--ok:#14733a;--err:#b3261e;--warn:#9a6700;--e1:#0f6b63;--e2:#c47a00;--e3:#3a5bb5;--e4:#a23b72;--e5:#6a45b5;--e6:#8a5a2b;--azul:#07084f}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif}
 .wrap{max-width:1000px;margin:0 auto;padding:16px}
 h1{font-size:1.5rem;font-weight:800;margin:0}
@@ -20,6 +21,7 @@ h2{font-size:1.2rem;font-weight:800;margin:0 0 12px}
 .marca h1{font-family:'Rethink Sans',Archivo,system-ui,sans-serif;font-weight:800;font-size:clamp(2rem,9vw,3.5rem);line-height:1;letter-spacing:.02em;color:var(--marca)}
 .marca p{margin:6px 0 0;font-size:clamp(.75rem,2.6vw,.95rem);color:var(--mute)}
 .logo{height:clamp(44px,11vw,84px);width:auto}
+.desp{display:flex;gap:6px;align-items:center}.desp input{width:70px;min-width:0}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
 .card>button{margin-top:12px}
 label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
@@ -30,8 +32,13 @@ button.peligro{background:#fff;color:var(--err);border:1px solid var(--err)}
 .mini{width:auto;padding:5px 10px;font-size:.85rem}
 :focus-visible{outline:3px solid #8ad1c9;outline-offset:1px}
 .fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
-.msg{min-height:1.4em;margin:8px 0 0;font-weight:600}.ok{color:var(--ok)}.err,.agotado{color:var(--err)}.agotado{font-weight:600}
-.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:16px;gap:12px}
+.msg{min-height:1.4em;margin:8px 0 0;font-weight:600}.ok{color:var(--ok)}.err,.agotado{color:var(--err)}.agotado,.pend{font-weight:600}.pend{color:var(--warn)}
+.top{position:sticky;top:0;z-index:50;background:var(--bg);transition:background .25s,box-shadow .25s}
+.top-in{max-width:1000px;margin:0 auto;padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.top.azul{background:var(--azul);box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.top.azul .marca h1,.top.azul .marca p,.top.azul .vacio{color:#fff}
+.top.azul button.sec{background:transparent;color:#fff;border-color:#fff}
+.logo-blanco{display:none}.top.azul .logo-color{display:none}.top.azul .logo-blanco{display:block}
 .top button,.acciones button{width:auto}
 .acciones{display:flex;gap:10px;flex-wrap:wrap}
 .scroll{overflow-x:auto;margin-top:14px}
@@ -39,6 +46,7 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--mute);font-weight:600;font-size:.85rem}
 td input{min-width:90px;padding:6px 8px}
+.dos{display:flex;gap:6px}.dos input{min-width:0}.dos input:first-child{width:76px}.dos input:last-child{width:110px}
 .edificios{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:16px}
 @media(min-width:700px){.edificios{grid-template-columns:1fr 1fr}}
 .ed{border-left:8px solid var(--c);margin:0}
@@ -48,16 +56,17 @@ td input{min-width:90px;padding:6px 8px}
 .vacio{color:var(--mute)}
 #login{max-width:560px;margin:10vh auto 0}
 #login .marca{margin-bottom:12px}
+#sol td{white-space:normal}#sol td:last-child{white-space:nowrap}
 @media print{.noprint{display:none!important}body{background:#fff}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="loginWrap">
 
 <div id="login" class="card">
   <div class="marca">
     <div><h1>STOCKED</h1><p>Control de existencias y distribución.</p></div>
-    <img class="logo" alt="ITLA">
+    <img class="logo logo-color" alt="ITLA">
   </div>
   <p class="vacio">Escribe tu usuario para entrar.</p>
   <label for="usuario">Usuario</label>
@@ -66,21 +75,32 @@ td input{min-width:90px;padding:6px 8px}
   <p id="m-login" class="msg"></p>
 </div>
 
+</div>
+
 <div id="app" hidden>
-  <div class="top noprint">
-    <div class="marca">
-      <div><h1>STOCKED</h1><p>Control de existencias y distribución.</p></div>
-      <img class="logo" alt="ITLA">
+  <div id="top" class="top noprint">
+    <div class="top-in">
+      <div class="marca">
+        <div><h1>STOCKED</h1><p>Control de existencias y distribución.</p></div>
+        <img class="logo logo-color" alt="ITLA"><img class="logo logo-blanco" alt="ITLA">
+      </div>
+      <div><span id="quien" class="vacio"></span> <button class="sec" onclick="salir()">Salir</button></div>
     </div>
-    <div><span id="quien" class="vacio"></span> <button class="sec" onclick="salir()">Salir</button></div>
   </div>
 
+  <div class="wrap">
+
   <section class="card noprint">
-    <div id="panelAdmin" hidden style="margin-bottom:12px">
+    <div id="panelCoord" hidden style="margin-bottom:12px">
       <h2>Agregar material al almacén</h2>
       <div class="fila">
-        <div><label for="nombre">Nombre</label><input id="nombre" placeholder="Lápiz"></div>
-        <div><label for="cant">Unidades</label><input id="cant" type="number" min="1" inputmode="numeric" placeholder="6"></div>
+        <div><label for="nombre">Nombre</label><input id="nombre" placeholder="Pintura"></div>
+        <div><label for="cant">Cantidad</label><input id="cant" type="number" min="1" inputmode="numeric" placeholder="9"></div>
+        <div><label for="medida">Medida</label>
+          <select id="medida" onchange="$('medida2').hidden=this.value!=='otros'">
+            <option>unidades</option><option>fardos</option><option>paquetes</option><option>galones</option><option>otros</option>
+          </select></div>
+        <div id="medida2" hidden><label for="medidaOtro">¿Cuál medida?</label><input id="medidaOtro" placeholder="cajas"></div>
         <div><label for="tipo">Tipo</label>
           <select id="tipo" onchange="$('tipo2').hidden=this.value!=='Otro'">
             <option>Utensilio</option><option>Herramienta</option><option>Limpieza</option><option>Papelería</option><option>Otro</option>
@@ -98,9 +118,29 @@ td input{min-width:90px;padding:6px 8px}
     </table></div>
     <p id="m-inv" class="msg"></p>
     <datalist id="tipos"><option value="Utensilio"><option value="Herramienta"><option value="Limpieza"><option value="Papelería"></datalist>
+    <datalist id="medidas"><option value="unidades"><option value="fardos"><option value="paquetes"><option value="galones"></datalist>
   </section>
 
+  <!-- Solo el supervisor ve estos cuadros: aquí pide materiales para cada destino -->
   <section class="edificios noprint" id="edificios"></section>
+
+  <section class="card noprint">
+    <h2 id="tituloSol">Solicitudes</h2>
+    <div class="fila">
+      <div><label for="verSol">Mostrar</label>
+        <select id="verSol" onchange="solicitudes()"><option value="pendiente">Pendientes</option><option value="todas">Todas</option></select></div>
+      <div><label for="perSol">Periodo</label>
+        <select id="perSol" onchange="cambiarPerSol()"><option value="todo">Todo el tiempo</option><option value="semana">Semanal</option><option value="mes">Mensual</option><option value="desde">Desde una fecha</option></select></div>
+      <div id="fSol" hidden><label for="fechaSol" id="lblSol">Fecha</label><input id="fechaSol" type="date" onchange="solicitudes()"></div>
+      <div class="acciones"><button class="sec" onclick="cargar()">Actualizar</button></div>
+    </div>
+    <p id="rangoSol" class="vacio" style="margin:12px 0 0"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Fecha</th><th>Destino</th><th>Solicitud</th><th>Solicitó</th><th>En almacén</th><th>Estado</th><th id="thAccSol" hidden>Acciones</th></tr></thead>
+      <tbody id="sol"></tbody>
+    </table></div>
+    <p id="m-sol" class="msg"></p>
+  </section>
 
   <section class="card">
     <h2>Generar reporte</h2>
@@ -116,7 +156,7 @@ td input{min-width:90px;padding:6px 8px}
     </div>
     <p id="rango" class="vacio" style="margin:12px 0 0"></p>
     <div class="scroll"><table>
-      <thead><tr><th>ID</th><th>Material</th><th>Edificio 1</th><th>Edificio 2</th><th>Edificio 3</th><th>Edificio 4</th><th>Total</th></tr></thead>
+      <thead id="repHead"></thead>
       <tbody id="rep"></tbody>
     </table></div>
   </section>
@@ -124,9 +164,12 @@ td input{min-width:90px;padding:6px 8px}
 </div>
 
 <script>
-//  Pega aquí los datos de tu proyecto (Supabase → Project Settings → API)
+// 1) Pega aquí los datos de tu proyecto (Supabase → Project Settings → API)
 const SUPABASE_URL = 'https://qydmqwqgbngbzwxjerht.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5ZG1xd3FnYm5nYnp3eGplcmh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMzYxNDYsImV4cCI6MjEwODcxMjE0Nn0.a5zapd_E0FyyHgcqqtkkyGIUEryKnnlHOQQBwGJzO1c';
+
+const EDIFICIOS = ['Edificio 1', 'Edificio 2', 'Edificio 3', 'Edificio 4', 'Residencia académica', 'Solutions'];
+const SING = { unidades: 'unidad', fardos: 'fardo', paquetes: 'paquete', galones: 'galón' };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -134,15 +177,17 @@ const sum = l => l.reduce((a, b) => a + b, 0);
 const msg = (id, texto, ok = true) => { $(id).textContent = texto; $(id).className = 'msg ' + (ok ? 'ok' : 'err'); };
 const mas = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const fecha = d => d.toLocaleDateString('es', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const cantTxt = (n, u) => n + ' ' + (n === 1 ? SING[u] || u : u);      // "5 unidades", "1 galón", "9 galones"
 
-let db, mats = [], asigs = [], esAdmin = false, editando = 0;
+let db, mats = [], pedidos = [], yo = '', esCoord = false, editando = 0;
 try {
   if (SUPABASE_URL.includes('TU-PROYECTO')) throw new Error('falta pegar tu URL y tu llave arriba, al inicio del script.');
   db = supabase.createClient(SUPABASE_URL.trim(), SUPABASE_KEY.trim());
 } catch (e) { msg('m-login', 'Error de configuración: ' + e.message, false); }
 
-// Unidades de un material asignadas (a un edificio, o a todos si e no se indica) dentro de una lista de asignaciones
-const consumo = (m, e, lista = asigs) => sum(lista.filter(a => a.material_id === m.id && (!e || a.edificio === e)).map(a => a.cantidad));
+// Lo despachado cuenta como consumido; las solicitudes pendientes o rechazadas no descuentan del almacén
+const hechos = () => pedidos.filter(p => p.estado === 'despachada');
+const consumo = (m, e, lista = hechos()) => sum(lista.filter(a => a.material_id === m.id && (!e || a.edificio === e)).map(a => a.despachado));
 const disp = m => m.cantidad - consumo(m);
 
 /* ---------- Acceso y roles ---------- */
@@ -157,33 +202,36 @@ async function acceso(u) {
 function entrar() { acceso($('usuario').value.trim().toLowerCase()); }
 function salir() { localStorage.removeItem('usuario'); location.reload(); }
 function iniciar(u) {
-  esAdmin = u.rol === 'admin';
-  $('login').hidden = true; $('app').hidden = false;
-  $('panelAdmin').hidden = $('thAcc').hidden = !esAdmin;      // solo el admin agrega, edita y elimina materiales; el supervisor no
-  $('quien').textContent = u.nombre + (esAdmin ? ' (admin)' : ' (supervisor)');
+  esCoord = u.rol === 'coordinador'; yo = u.nombre;
+  $('loginWrap').hidden = true; $('app').hidden = false;
+  $('panelCoord').hidden = $('thAcc').hidden = $('thAccSol').hidden = !esCoord;   // el coordinador agrega materiales y despacha
+  $('edificios').hidden = esCoord;                                                // el supervisor es quien solicita
+  $('verSol').value = esCoord ? 'pendiente' : 'todas';
+  $('quien').textContent = u.nombre === u.rol ? u.nombre : `${u.nombre} (${u.rol})`;
   cargar();
 }
 
 /* ---------- Pantalla ---------- */
-$('edificios').innerHTML = [1, 2, 3, 4].map(e => `
-  <div class="card ed" style="--c:var(--e${e})">
-    <h2>Edificio ${e}</h2>
+$('edificios').innerHTML = EDIFICIOS.map((nombre, i) => `
+  <div class="card ed" style="--c:var(--e${i + 1})">
+    <h2>${nombre}</h2>
     <div class="fila">
-      <div><label for="sel${e}">Material</label><select id="sel${e}"></select></div>
-      <div><label for="n${e}">Cantidad</label><input id="n${e}" type="number" min="1" inputmode="numeric"></div>
+      <div><label for="sel${i + 1}">Material</label><select id="sel${i + 1}"></select></div>
+      <div><label for="n${i + 1}">Cantidad</label><input id="n${i + 1}" type="number" min="1" inputmode="numeric"></div>
     </div>
-    <button onclick="asignar(${e})">Asignar al edificio ${e}</button>
-    <p id="m${e}" class="msg"></p>
-    <ul id="lista${e}"></ul>
+    <button onclick="solicitar(${i + 1})">Solicitar</button>
+    <p id="m${i + 1}" class="msg"></p>
+    <ul id="lista${i + 1}"></ul>
   </div>`).join('');
+$('repHead').innerHTML = '<tr><th>ID</th><th>Material</th>' + EDIFICIOS.map(n => `<th>${n}</th>`).join('') + '<th>Total</th></tr>';
 
 const hoy = new Date().toLocaleDateString('en-CA');
-['fecha', 'desde', 'hasta'].forEach(i => $(i).value = hoy);
+['fecha', 'desde', 'hasta', 'fechaSol'].forEach(i => $(i).value = hoy);
 
 async function cargar() {
   const [m, a] = await Promise.all([db.from('materiales').select('*').order('id'), db.from('asignaciones').select('*')]);
   if (m.error || a.error) return alert('Error al cargar: ' + (m.error || a.error).message);
-  mats = m.data; asigs = a.data;
+  mats = m.data; pedidos = a.data;
   pintar();
 }
 
@@ -193,42 +241,45 @@ function pintar() {
     if (m.id === editando) return `<tr><td>${m.id}</td>
       <td><input id="e-nombre" value="${esc(m.nombre)}"></td>
       <td><input id="e-tipo" list="tipos" value="${esc(m.tipo)}"></td>
-      <td><input id="e-cant" type="number" min="1" inputmode="numeric" value="${m.cantidad}"></td>
-      <td>${d}</td>
+      <td><div class="dos"><input id="e-cant" type="number" min="1" inputmode="numeric" value="${m.cantidad}"><input id="e-unidad" list="medidas" value="${esc(m.unidad)}"></div></td>
+      <td>${cantTxt(d, m.unidad)}</td>
       <td><button class="mini" onclick="guardar(${m.id})">Guardar</button> <button class="mini sec" onclick="editar(0)">Cancelar</button></td></tr>`;
-    return `<tr><td>${m.id}</td><td>${esc(m.nombre)}</td><td>${esc(m.tipo)}</td><td>${m.cantidad}</td><td class="${d ? '' : 'agotado'}">${d || 'Agotado'}</td>`
-      + (esAdmin ? `<td><button class="mini sec" onclick="editar(${m.id})">Editar</button> <button class="mini peligro" onclick="eliminar(${m.id})">Eliminar</button></td>` : '') + '</tr>';
-  }).join('') || `<tr><td colspan="${esAdmin ? 6 : 5}" class="vacio">${esAdmin ? 'Agrega tu primer material arriba.' : 'Todavía no hay materiales en el almacén.'}</td></tr>`;
+    return `<tr><td>${m.id}</td><td>${esc(m.nombre)}</td><td>${esc(m.tipo)}</td><td>${cantTxt(m.cantidad, m.unidad)}</td><td class="${d ? '' : 'agotado'}">${d ? cantTxt(d, m.unidad) : 'Agotado'}</td>`
+      + (esCoord ? `<td><button class="mini sec" onclick="editar(${m.id})">Editar</button> <button class="mini peligro" onclick="eliminar(${m.id})">Eliminar</button></td>` : '') + '</tr>';
+  }).join('') || `<tr><td colspan="${esCoord ? 6 : 5}" class="vacio">${esCoord ? 'Agrega tu primer material arriba.' : 'Todavía no hay materiales en el almacén.'}</td></tr>`;
 
-  for (let e = 1; e <= 4; e++) {
+  for (let e = 1; e <= EDIFICIOS.length; e++) {
     const sel = $('sel' + e), v = sel.value;
-    sel.innerHTML = mats.map(m => `<option value="${m.id}">${m.id}. ${esc(m.nombre)} (quedan ${disp(m)})</option>`).join('');
+    sel.innerHTML = mats.map(m => `<option value="${m.id}">${m.id}. ${esc(m.nombre)} (quedan ${cantTxt(disp(m), m.unidad)})</option>`).join('');
     if (v) sel.value = v;
-    $('lista' + e).innerHTML = mats.filter(m => consumo(m, e)).map(m => `<li>${esc(m.nombre)}: <b>${consumo(m, e)}</b></li>`).join('')
-      || '<li class="vacio">Sin materiales asignados.</li>';
+    $('lista' + e).innerHTML = mats.filter(m => consumo(m, e)).map(m => `<li><b>${cantTxt(consumo(m, e), m.unidad)}</b> de ${esc(m.nombre)}</li>`).join('')
+      || '<li class="vacio">Todavía no se le ha despachado nada.</li>';
   }
+  solicitudes();
   reporte();
 }
 
-/* ---------- Materiales (solo administrador) ---------- */
+/* ---------- Materiales (solo coordinador) ---------- */
 async function agregar() {
   const nombre = $('nombre').value.trim(), cant = parseInt($('cant').value);
   const tipo = $('tipo').value === 'Otro' ? $('tipoOtro').value.trim() : $('tipo').value;
-  if (!nombre || !tipo || !(cant > 0)) return msg('m-add', 'Completa todos los campos (unidades: mínimo 1).', false);
-  const { data, error } = await db.from('materiales').insert({ nombre, tipo, cantidad: cant }).select('id').single();
+  const unidad = $('medida').value === 'otros' ? $('medidaOtro').value.trim().toLowerCase() : $('medida').value;
+  if (!nombre || !tipo || !unidad || !(cant > 0)) return msg('m-add', 'Completa todos los campos (cantidad: mínimo 1).', false);
+  const { data, error } = await db.from('materiales').insert({ nombre, tipo, cantidad: cant, unidad }).select('id').single();
   if (error) return msg('m-add', 'Error: ' + error.message, false);
-  msg('m-add', `“${nombre}” se agregó con éxito. Su ID es ${data.id}.`);
-  ['nombre', 'cant', 'tipoOtro'].forEach(i => $(i).value = '');
+  msg('m-add', `“${nombre}” se agregó con éxito (${cantTxt(cant, unidad)}). Su ID es ${data.id}.`);
+  ['nombre', 'cant', 'tipoOtro', 'medidaOtro'].forEach(i => $(i).value = '');
   cargar();
 }
 
 function editar(id) { editando = id; pintar(); }
 
 async function guardar(id) {
-  const m = mats.find(x => x.id === id), nombre = $('e-nombre').value.trim(), tipo = $('e-tipo').value.trim(), cant = parseInt($('e-cant').value);
-  if (!nombre || !tipo || !(cant > 0)) return msg('m-inv', 'Completa nombre, tipo y unidades (mínimo 1).', false);
-  if (cant < consumo(m)) return msg('m-inv', `Ya hay ${consumo(m)} unidades asignadas a edificios: el total no puede ser menor.`, false);
-  const { error } = await db.from('materiales').update({ nombre, tipo, cantidad: cant }).eq('id', id);
+  const m = mats.find(x => x.id === id), nombre = $('e-nombre').value.trim(), tipo = $('e-tipo').value.trim();
+  const cant = parseInt($('e-cant').value), unidad = $('e-unidad').value.trim().toLowerCase();
+  if (!nombre || !tipo || !unidad || !(cant > 0)) return msg('m-inv', 'Completa nombre, tipo, cantidad y medida (cantidad: mínimo 1).', false);
+  if (cant < consumo(m)) return msg('m-inv', `Ya se despacharon ${cantTxt(consumo(m), m.unidad)}: el total no puede ser menor.`, false);
+  const { error } = await db.from('materiales').update({ nombre, tipo, cantidad: cant, unidad }).eq('id', id);
   if (error) return msg('m-inv', 'Error: ' + error.message, false);
   editando = 0;
   msg('m-inv', `“${nombre}” se actualizó.`);
@@ -236,39 +287,102 @@ async function guardar(id) {
 }
 
 async function eliminar(id) {
-  const m = mats.find(x => x.id === id), n = consumo(m);
-  if (!confirm(`¿Eliminar “${m.nombre}”?` + (n ? ` También se borrarán sus ${n} unidades asignadas a edificios y desaparecerán de los reportes.` : ''))) return;
+  const m = mats.find(x => x.id === id), n = pedidos.filter(p => p.material_id === id).length;
+  if (!confirm(`¿Eliminar “${m.nombre}”?` + (n ? ` También se borrarán sus ${n} solicitud(es) y despachos, y desaparecerán de los reportes.` : ''))) return;
   const { error } = await db.from('materiales').delete().eq('id', id);
   if (error) return msg('m-inv', 'Error: ' + error.message, false);
   msg('m-inv', `“${m.nombre}” se eliminó.`);
   cargar();
 }
 
-/* ---------- Asignar a edificios (todos los roles) ---------- */
-async function asignar(e) {
+/* ---------- Supervisor solicita; coordinador despacha o rechaza ---------- */
+async function solicitar(e) {
   const m = mats.find(x => x.id === +$('sel' + e).value), n = parseInt($('n' + e).value);
-  if (!m) return msg('m' + e, 'Primero agrega un material al almacén.', false);
+  if (!m) return msg('m' + e, 'Todavía no hay materiales en el almacén.', false);
   if (!(n > 0)) return msg('m' + e, 'Escribe una cantidad válida.', false);
-  if (n > disp(m)) return msg('m' + e, `Solo quedan ${disp(m)} de ${m.nombre}.`, false);
-  const { error } = await db.from('asignaciones').insert({ material_id: m.id, edificio: e, cantidad: n });
+  if (n > disp(m)) return msg('m' + e, `Solo quedan ${cantTxt(disp(m), m.unidad)} de ${m.nombre}.`, false);
+  const { error } = await db.from('asignaciones').insert({ material_id: m.id, edificio: e, cantidad: n, solicitante: yo });
   if (error) return msg('m' + e, error.message, false);
   $('n' + e).value = '';
-  msg('m' + e, `Asignado: ${n} de ${m.nombre}.`);
+  msg('m' + e, `Solicitud enviada: ${cantTxt(n, m.unidad)} de ${m.nombre}. El coordinador la revisará.`);
   cargar();
 }
 
-/* ---------- Reportes: diario, semanal, mensual o personalizado ---------- */
+function limites(t, d) {                              // [inicio, fin) del periodo que contiene la fecha d
+  if (t === 'dia') return [d, mas(d, 1)];
+  if (t === 'semana') { const i = mas(d, -((d.getDay() + 6) % 7)); return [i, mas(i, 7)]; }   // lunes a domingo
+  if (t === 'mes') return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1)];
+  return [d, new Date(8.64e15)];                      // "desde": de esa fecha en adelante
+}
+
+function cambiarPerSol() {
+  const per = $('perSol').value;
+  $('fSol').hidden = per === 'todo';
+  $('lblSol').textContent = { semana: 'Fecha (cualquier día de la semana)', mes: 'Fecha (cualquier día del mes)', desde: 'Desde' }[per] || 'Fecha';
+  solicitudes();
+}
+
+function solicitudes() {
+  const ver = $('verSol').value, per = $('perSol').value, d = new Date($('fechaSol').value + 'T00:00:00'), todo = per === 'todo' || isNaN(d);
+  const [ini, fin] = todo ? [new Date(0), new Date(8.64e15)] : limites(per, d);
+  $('rangoSol').textContent = todo ? '' : per === 'desde' ? 'Desde el ' + fecha(ini) : 'Del ' + fecha(ini) + ' al ' + fecha(mas(fin, -1));
+  const pend = pedidos.filter(p => p.estado === 'pendiente').length;
+  $('tituloSol').textContent = 'Solicitudes' + (pend ? ` · ${pend} pendiente${pend > 1 ? 's' : ''}` : '');
+  const ETQ = { pendiente: ['Pendiente', 'pend'], despachada: ['Despachado', 'ok'], rechazada: ['Rechazado', 'err'] };
+  const lista = pedidos.filter(p => (ver === 'todas' || p.estado === 'pendiente') && new Date(p.creado) >= ini && new Date(p.creado) < fin)
+    .sort((a, b) => (b.estado === 'pendiente') - (a.estado === 'pendiente') || new Date(b.creado) - new Date(a.creado));
+  $('sol').innerHTML = lista.map(p => {
+    const m = mats.find(x => x.id === p.material_id), [txt, cls] = ETQ[p.estado], pen = p.estado === 'pendiente';
+    const parcial = p.estado === 'despachada' && p.despachado < p.cantidad, max = Math.min(p.cantidad, disp(m));
+    return `<tr><td>${new Date(p.creado).toLocaleString('es', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+      <td>${EDIFICIOS[p.edificio - 1]}</td><td><b>${cantTxt(p.cantidad, m.unidad)}</b> de ${esc(m.nombre)}</td><td>${esc(p.solicitante || '—')}</td>
+      <td>${pen ? cantTxt(disp(m), m.unidad) : '—'}</td><td class="${cls}">${txt}${parcial ? ` ${p.despachado} de ${p.cantidad}` : ''}${p.resuelto_por ? ' · ' + esc(p.resuelto_por) : ''}</td>`
+      + (esCoord ? `<td>${pen ? `<div class="desp">${max > 0 ? `<input id="d-${p.id}" type="number" min="1" max="${max}" value="${max}" inputmode="numeric" title="Cantidad a despachar"><button class="mini" onclick="resolver(${p.id},'despachada')">Despachar</button>` : '<span class="agotado">Sin stock</span>'}<button class="mini peligro" onclick="resolver(${p.id},'rechazada')">Rechazar</button></div>` : ''}</td>` : '') + '</tr>';
+  }).join('') || `<tr><td colspan="${esCoord ? 7 : 6}" class="vacio">${!todo ? 'No hay solicitudes en este periodo.' : ver === 'todas' ? 'Todavía no hay solicitudes.' : 'No hay solicitudes pendientes.'}</td></tr>`;
+}
+
+// Aviso tras despachar o rechazar, y recarga
+function respuesta(r, bien) {
+  if (r.error) return msg('m-sol', 'Error: ' + r.error.message, false);
+  msg('m-sol', r.data.length ? bien : 'Esa solicitud ya había sido resuelta por otra persona.', !!r.data.length);
+  cargar();
+}
+
+// El coordinador elige cuántas unidades despacha. Si despacha menos de lo pedido, lo despachado se registra con su fecha
+// y la solicitud sigue pendiente por lo que falta (por ejemplo: pidió 8, despacha 4 hoy, queda pendiente 4)
+async function resolver(id, estado) {
+  const p = pedidos.find(x => x.id === id), m = mats.find(x => x.id === p.material_id), destino = EDIFICIOS[p.edificio - 1], despacho = estado === 'despachada';
+  const n = despacho ? parseInt($('d-' + id).value) : p.cantidad, resto = p.cantidad - n;
+  if (despacho && !(n >= 1 && n <= p.cantidad)) return msg('m-sol', `Escribe una cantidad entre 1 y ${p.cantidad} para despachar.`, false);
+  if (despacho && n > disp(m)) return msg('m-sol', `No se puede despachar ${cantTxt(n, m.unidad)} de ${m.nombre}: solo quedan ${cantTxt(disp(m), m.unidad)}.`, false);
+  const texto = `${cantTxt(n, m.unidad)} de ${m.nombre}` + (resto ? ` (de ${p.cantidad} solicitadas)` : '');
+  if (!confirm(`¿${despacho ? 'Despachar' : 'Rechazar'} ${texto} para ${destino}?` + (resto ? ` Quedarán ${cantTxt(resto, m.unidad)} pendientes.` : ''))) return;
+  const cierre = { resuelto_por: yo, resuelto_en: new Date().toISOString() };
+  const bien = `${despacho ? 'Despachado' : 'Rechazado'}: ${texto} (${destino}).` + (resto ? ` Quedan ${cantTxt(resto, m.unidad)} pendientes.` : '');
+  if (!resto) return respuesta(await db.from('asignaciones').update({ estado, despachado: despacho ? n : null, ...cierre }).eq('id', id).eq('estado', 'pendiente').select('id'), bien);
+
+  // despacho parcial: lo despachado se guarda como una fila nueva y la solicitud original queda con lo que falta
+  const nuevo = await db.from('asignaciones').insert({ material_id: p.material_id, edificio: p.edificio, cantidad: n, despachado: n, estado: 'despachada', solicitante: p.solicitante, creado: p.creado, ...cierre }).select('id').single();
+  if (nuevo.error) return msg('m-sol', 'Error: ' + nuevo.error.message, false);
+  const resta = await db.from('asignaciones').update({ cantidad: resto }).eq('id', id).eq('estado', 'pendiente').eq('cantidad', p.cantidad).select('id');
+  if (resta.error || !resta.data.length) {
+    await db.from('asignaciones').delete().eq('id', nuevo.data.id);             // se deshace: la solicitud cambió mientras tanto
+    msg('m-sol', 'La solicitud cambió mientras la despachabas. No se hizo ningún cambio; inténtalo de nuevo.', false);
+    return cargar();
+  }
+  respuesta({ data: [1] }, bien);
+}
+
+/* ---------- Reportes: diario, semanal, mensual o personalizado (solo lo despachado) ---------- */
 function periodo() {
-  const t = $('periodo').value, d = new Date($('fecha').value + 'T00:00:00');
-  let ini, fin;                                      // fin es exclusivo (el día siguiente al último)
-  if (t === 'dia') { ini = d; fin = mas(d, 1); }
-  else if (t === 'semana') { ini = mas(d, -((d.getDay() + 6) % 7)); fin = mas(ini, 7); }   // lunes a domingo
-  else if (t === 'mes') { ini = new Date(d.getFullYear(), d.getMonth(), 1); fin = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
-  else { ini = new Date($('desde').value + 'T00:00:00'); fin = mas(new Date($('hasta').value + 'T00:00:00'), 1); }
+  const t = $('periodo').value;
+  const [ini, fin] = t === 'custom'
+    ? [new Date($('desde').value + 'T00:00:00'), mas(new Date($('hasta').value + 'T00:00:00'), 1)]
+    : limites(t, new Date($('fecha').value + 'T00:00:00'));
   if (isNaN(ini) || isNaN(fin) || fin <= ini) return null;
   return {
     t, texto: t === 'dia' ? 'Día ' + fecha(ini) : 'Del ' + fecha(ini) + ' al ' + fecha(mas(fin, -1)),
-    lista: asigs.filter(a => { const x = new Date(a.creado); return x >= ini && x < fin; })
+    lista: hechos().filter(a => { const x = new Date(a.resuelto_en); return x >= ini && x < fin; })
   };
 }
 
@@ -282,26 +396,26 @@ function reporte() {
   const p = periodo();
   $('rango').textContent = p ? p.texto : 'Elige las fechas (la final no puede ser antes que la inicial).';
   if (!p) { $('rep').innerHTML = ''; return; }
-  const filas = mats.map(m => { const c = [1, 2, 3, 4].map(e => consumo(m, e, p.lista)); return [m.id, m.nombre, ...c, sum(c)]; }).filter(f => f[6] > 0);
-  const pie = ['', 'Total', ...[2, 3, 4, 5, 6].map(i => sum(filas.map(f => f[i])))];
-  const tr = (f, negrita) => '<tr>' + f.map((x, i) => `<td>${negrita || i === 6 ? `<b>${i === 1 ? esc(x) : x}</b>` : i === 1 ? esc(x) : x}</td>`).join('') + '</tr>';
-  $('rep').innerHTML = filas.length ? filas.map(f => tr(f)).join('') + tr(pie, true)
-    : '<tr><td colspan="7" class="vacio">No hubo asignaciones en este periodo.</td></tr>';
+  const filas = mats.map(m => { const c = EDIFICIOS.map((_, i) => consumo(m, i + 1, p.lista)); return [m.id, `${m.nombre} (${m.unidad})`, ...c, sum(c)]; })
+    .filter(f => f[f.length - 1] > 0);
+  const tr = f => '<tr>' + f.map((x, i) => `<td>${i === f.length - 1 ? `<b>${x}</b>` : i === 1 ? esc(x) : x}</td>`).join('') + '</tr>';
+  $('rep').innerHTML = filas.map(tr).join('') || `<tr><td colspan="${EDIFICIOS.length + 3}" class="vacio">No se despachó nada en este periodo.</td></tr>`;
 }
 
-// Excel: un bloque por edificio (ID, Material, Total, Edificio), separados por una columna vacía
+// Excel: un bloque por destino (ID, Material, Total, Edificio), separados por una columna vacía
 async function descargarExcel() {
   if (typeof ExcelJS === 'undefined') return alert('No cargó la herramienta de Excel. Revisa tu internet y recarga con Ctrl + F5.');
   const p = periodo();
   if (!p) return alert('Elige las fechas del reporte.');
-  const bloques = [1, 2, 3, 4].map(e => mats.map(m => [m.id, m.nombre, consumo(m, e, p.lista), 'Edificio ' + e]).filter(f => f[2] > 0));
-  if (!bloques.some(b => b.length)) return alert('No hay consumo en este periodo para descargar.');
+  const bloques = EDIFICIOS.map((nombre, i) => mats.map(m => [m.id, `${m.nombre} (${m.unidad})`, consumo(m, i + 1, p.lista), nombre]).filter(f => f[2] > 0));
+  if (!bloques.some(b => b.length)) return alert('No se despachó nada en este periodo.');
 
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Reporte por edificio');
-  const colores = ['FF0F6B63', 'FFC47A00', 'FF3A5BB5', 'FFA23B72'];
+  const colores = ['FF0F6B63', 'FFC47A00', 'FF3A5BB5', 'FFA23B72', 'FF6A45B5', 'FF8A5A2B'];
   const borde = { style: 'thin', color: { argb: 'FFCFD9DD' } };
-  ws.columns = [1, 2, 3, 4].flatMap(() => [6, 26, 9, 13, 3]).map(width => ({ width }));
-  ws.mergeCells('A1:S1'); ws.mergeCells('A2:S2');
+  const ancho = EDIFICIOS.length * 5 - 1;
+  ws.columns = EDIFICIOS.flatMap(() => [6, 28, 9, 20, 3]).map(width => ({ width }));
+  ws.mergeCells(1, 1, 1, ancho); ws.mergeCells(2, 1, 2, ancho);
   ws.getCell('A1').value = 'STOCKED · Consumo por edificio';
   ws.getCell('A1').font = { size: 16, bold: true, color: { argb: 'FF003978' } };
   ws.getCell('A2').value = 'Reporte ' + { dia: 'diario', semana: 'semanal', mes: 'mensual', custom: 'personalizado' }[p.t] + ' · ' + p.texto;
@@ -317,11 +431,11 @@ async function descargarExcel() {
   };
   bloques.forEach((filas, b) => {
     const c0 = 1 + b * 5;                            // primera columna del bloque
-    poner(4, c0, 'EDIFICIO ' + (b + 1), colores[b], 'FFFFFFFF', true);
+    poner(4, c0, EDIFICIOS[b].toUpperCase(), colores[b], 'FFFFFFFF', true);
     ws.mergeCells(4, c0, 4, c0 + 3);
     ['ID', 'Material', 'Total', 'Edificio'].forEach((t, k) => poner(5, c0 + k, t, 'FFE8EEF0', null, true, k === 1));
-    filas.forEach((f, i) => f.forEach((v, k) => poner(6 + i, c0 + k, v, i % 2 ? 'FFF3F7F8' : null, null, k === 2, k === 1)));
-    ['', 'Total', sum(filas.map(f => f[2])), 'Edificio ' + (b + 1)].forEach((v, k) => poner(6 + filas.length, c0 + k, v, 'FFDDEBE9', null, true, k === 1));
+    (filas.length ? filas : [['', 'Sin consumo', '', EDIFICIOS[b]]])
+      .forEach((f, i) => f.forEach((v, k) => poner(6 + i, c0 + k, v, i % 2 ? 'FFF3F7F8' : null, filas.length ? null : 'FF5D7077', k === 2, k === 1)));
   });
   ws.getRow(4).height = 24;
   ws.views = [{ state: 'frozen', ySplit: 5 }];
@@ -332,6 +446,9 @@ async function descargarExcel() {
   a.click();
 }
 
+/* ---------- El encabezado se queda pegado arriba y se vuelve azul (letras y logo blancos) al bajar ---------- */
+addEventListener('scroll', () => $('top').classList.toggle('azul', scrollY > 8), { passive: true });
+
 /* ---------- Sesión guardada ---------- */
 if (localStorage.usuario) acceso(localStorage.usuario);
 </script>
@@ -339,7 +456,9 @@ if (localStorage.usuario) acceso(localStorage.usuario);
 <script>
 // Logo de ITLA (imagen incrustada: no hace falta subir ningún archivo aparte)
 const LOGO = 'data:image/png;base64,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';
-document.querySelectorAll('img.logo').forEach(i => i.src = LOGO);
+document.querySelectorAll('img.logo-color').forEach(i => i.src = LOGO);
+const LOGO_BLANCO = 'data:image/png;base64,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';
+document.querySelectorAll('img.logo-blanco').forEach(i => i.src = LOGO_BLANCO);
 $('icono').href = LOGO;
 </script>
 </body>
